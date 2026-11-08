@@ -295,7 +295,7 @@ function playlistGrid(limit = Infinity) {
 
 let searchTab = 'all';
 views.search = async (v, q = '') => {
-  const input = h('input', { class: 'input', type: 'search', name: 'q', autocomplete: 'off', spellcheck: false, 'aria-label': 'Search', placeholder: 'Artists, songs, albums — or paste a link…', value: q, });
+  const input = h('input', { class: 'input', type: 'search', name: 'q', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Search', placeholder: 'Artists, songs, albums — or paste a link…', value: q, });
   const chips = h('div', { class: 'chips' });
   const results = h('div', {});
   v.append(h('div', { class: 'searchbar' }, h('div', { class: 'wrap' }, h('span', { html: I.search }), input), chips), results);
@@ -794,7 +794,7 @@ function authScreen(mode = 'signin', note = '') {
   const err = h('div', { class: 'auth-err', role: 'alert' });
   const info = h('div', { class: 'auth-info' }, note);
   const name = h('input', { class: 'input', placeholder: 'Your name, e.g. Kat…', autocomplete: 'name', name: 'name' });
-  const email = h('input', { class: 'input', type: 'email', placeholder: 'you@example.com', autocomplete: 'email', name: 'email', spellcheck: false, autocapitalize: 'off' });
+  const email = h('input', { class: 'input', type: 'email', placeholder: 'you@example.com', autocomplete: 'email', name: 'email', spellcheck: 'false', autocapitalize: 'off' });
   const pass = h('input', { class: 'input', type: 'password', placeholder: mode === 'signup' ? 'Password (at least 6 characters)' : 'Password', autocomplete: mode === 'signup' ? 'new-password' : 'current-password' });
   const submit = h('button', { class: 'btn primary auth-submit', type: 'submit' }, mode === 'signup' ? 'Create account' : 'Sign in');
   const form = h('form', { class: 'auth-form', onSubmit: async e => {
@@ -1215,7 +1215,7 @@ $('btn-mute').onclick = () => {
   if (settings.volume > 0) { lastVol = settings.volume; P.setVolume(0); } else P.setVolume(lastVol || 0.8);
   vol.value = Math.round(settings.volume * 100); setRange(vol, vol.value); drawMute();
 };
-function drawMute() { $('btn-mute').innerHTML = settings.volume > 0 ? I.volume : I.mute; }
+function drawMute() { const b = $('btn-mute'); b.innerHTML = settings.volume > 0 ? I.volume : I.mute; b.title = settings.volume > 0 ? 'Mute' : 'Unmute'; b.setAttribute('aria-label', b.title); }
 drawMute();
 function setRange(el, pct) { el.style.setProperty('--v', pct + '%'); }
 
@@ -1236,6 +1236,7 @@ function drawBar() {
   $('bar-artist').replaceChildren(t ? (t.artistId ? h('a', { href: `#/artist/${t.artistId}` }, t.artist) : t.artist) : '');
   $('bar-like').innerHTML = t && isLiked(t) ? I.heartFill : I.heart;
   $('bar-like').classList.toggle('on', !!(t && isLiked(t)));
+  $('bar-like').setAttribute('aria-pressed', String(!!(t && isLiked(t))));
   $('bar-like').style.visibility = t ? 'visible' : 'hidden';
   btnPlay.innerHTML = P.state.playing ? I.pause : I.play;
   btnPlay.classList.toggle('loading', P.state.loading);
@@ -1244,8 +1245,11 @@ function drawBar() {
   rp.style.position = 'relative'; rp.title = 'Repeat: ' + P.state.repeat;
   sourcePill($('bar-source'));
   $('np-play').innerHTML = P.state.playing ? I.pause : I.play;
+  for (const b of [btnPlay, $('np-play')]) b.setAttribute('aria-label', P.state.playing ? 'Pause' : 'Play');
   $('np-play').classList.toggle('loading', P.state.loading);
   $('np-shuffle').classList.toggle('on', P.state.shuffle);
+  for (const id of ['np-shuffle', 'btn-shuffle']) $(id)?.setAttribute('aria-pressed', String(!!P.state.shuffle));
+  for (const id of ['np-repeat', 'btn-repeat']) $(id)?.setAttribute('aria-label', 'Repeat: ' + P.state.repeat);
   $('np-repeat').classList.toggle('on', P.state.repeat !== 'off'); $('np-repeat').classList.toggle('one', P.state.repeat === 'one'); $('np-repeat').style.position = 'relative';
   document.title = t ? `${t.title} · ${t.artist} — Strand` : 'Strand';
   $('stage').classList.toggle('playing', P.state.playing);
@@ -1311,7 +1315,7 @@ function drawPanelBody() {
 }
 function drawQueue() {
   const { queue, index } = P.state;
-  const item = (t, i) => h('div', { class: 'q-item' + (i === index ? ' cur' : ''), role: 'button', tabindex: 0, 'aria-label': `Play ${t.title} by ${t.artist}`, onClick: () => P.playAt(i), onKeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); P.playAt(i); } } },
+  const item = (t, i) => h('div', { class: 'q-item' + (i === index ? ' cur' : ''), role: 'button', tabindex: 0, 'aria-label': `Play ${t.title} by ${t.artist}`, onClick: () => P.playAt(i), onKeydown: e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); P.playAt(i); } } },
     img(t.artwork), h('div', { style: { minWidth: 0 } }, h('div', { class: 't' }, t.title), h('div', { class: 's' }, t.origin && t.origin !== 'catalog' ? svcDot(t.origin) : null, t.artist)),
     i !== index ? h('button', { class: 'icon-btn', title: 'Remove', html: I.close, onClick: e => { e.stopPropagation(); P.removeFromQueue(i); } }) : h('span'));
   if (!queue.length) return queueHost.replaceChildren(h('div', { class: 'empty' }, 'Your queue is empty'));

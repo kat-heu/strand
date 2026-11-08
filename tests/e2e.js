@@ -180,7 +180,7 @@ const MOCK_GIS = `window.google={accounts:{oauth2:{initTokenClient(c){ window.__
   await sleep(4800); s = await S();
   check('Song end auto-advances', s.idx === 1 && s.title === 'Clip 1', JSON.stringify(s));
   await go('#/album/500', 1000);
-  await p.getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1200);
+  await p.locator('#main').getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1200);
   await p.click('#btn-shuffle');
   check('Shuffle toggles', await p.evaluate(() => strand.player.state.shuffle) === true);
   await p.click('#btn-shuffle');
@@ -270,7 +270,7 @@ const MOCK_GIS = `window.google={accounts:{oauth2:{initTokenClient(c){ window.__
   await p.getByRole('button', { name: 'Open / import' }).click(); await sleep(2500);
   const scPl = await p.evaluate(() => strand.library.playlists[0]);
   check('SoundCloud set imports', scPl && scPl.tracks.length === 3 && scPl.source === 'soundcloud', JSON.stringify(scPl && scPl.tracks.length));
-  await p.getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1500); s = await S();
+  await p.locator('#main').getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1500); s = await S();
   check('SoundCloud track plays through widget', s.prov === 'soundcloud' && await p.evaluate(() => document.getElementById('np-media').classList.contains('sc')), JSON.stringify(s));
   check('SoundCloud set songs remember their list', await p.evaluate(() => strand.library.playlists[0].tracks[1].ids.scIndex === 1 && !!strand.library.playlists[0].tracks[1].ids.scList));
   await p.evaluate(() => window.__scw._finishAndAdvance()); await sleep(1200); s = await S();
@@ -314,7 +314,7 @@ const MOCK_GIS = `window.google={accounts:{oauth2:{initTokenClient(c){ window.__
   check('…kept in the right order', await p.evaluate(() => [...document.querySelectorAll('.row .title')].slice(0, 3).map(e => e.textContent).join(',')) === 'Big 0,Big 1,Big 2');
   check('No calls to removed /tracks endpoint', !spCalls.some(c => /\/playlists\/[^/]+\/tracks/.test(c)));
   await go('#/remote/spotify/playlist/own1', 1200);
-  await p.getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1500);
+  await p.locator('#main').getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1500);
   await p.evaluate(() => window.__sp && __sp._play('spotify:track:t0', 200000)); await sleep(400); s = await S();
   check('Spotify-origin song plays on Spotify', s.prov === 'spotify' && s.playing, JSON.stringify(s));
   check('Play request sent to Strand device', spCalls.some(c => c.startsWith('PUT /me/player/play?device_id=dev1')));
@@ -359,7 +359,7 @@ const MOCK_GIS = `window.google={accounts:{oauth2:{initTokenClient(c){ window.__
   check('Library shows Spotify and YouTube playlists together', await p.locator('.me-sec', { hasText: 'From YouTube Music' }).locator('.card', { hasText: 'Road trip' }).count() === 1 && await p.locator('.me-sec', { hasText: 'From Spotify' }).count() === 1);
   await p.locator('#side-playlists a', { hasText: 'Road trip' }).click(); await sleep(1500);
   check('Clicking a service playlist in the sidebar opens it', await p.locator('h1', { hasText: 'Road trip' }).count() === 1);
-  await p.getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1500); s = await S();
+  await p.locator('#main').getByRole('button', { name: 'Play', exact: true }).click(); await sleep(1500); s = await S();
   check('YouTube song plays in visible player', s.prov === 'youtube' && await p.evaluate(() => getComputedStyle(document.getElementById('media-yt')).display) === 'block', JSON.stringify(s));
   await p.evaluate(() => __yt._end()); await sleep(800); s = await S();
   check('YouTube song end advances', s.idx === 1);

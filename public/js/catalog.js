@@ -2,7 +2,8 @@
 // Gives us search, artists, albums, artwork, durations and 30-second previews.
 // iTunes trackIds are the same ids Apple Music uses, so they play directly via MusicKit.
 // Note: Apple rate-limits this API (~20 calls/minute), so results are memoised.
-import { jsonp, matchScore, norm } from './util.js';
+import { matchScore, norm } from './util.js';
+import { netFetch, netJsonp } from './net.js';
 import { settings } from './store.js';
 
 const BASE = 'https://itunes.apple.com';
@@ -14,11 +15,11 @@ async function get(path, params) {
   if (mem.has(url)) return mem.get(url);
   const p = (async () => {
     try {
-      const r = await fetch(url);
+      const r = await netFetch(url);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     } catch {
-      return await jsonp(url); // iTunes supports JSONP when CORS is unavailable
+      return await netJsonp(url); // iTunes supports JSONP when CORS is unavailable
     }
   })();
   mem.set(url, p);
@@ -130,7 +131,7 @@ export async function lookupTracks(ids) {
 
 export async function top() {
   try {
-    const r = await fetch(`https://rss.applemarketingtools.com/api/v2/${settings.country || 'us'}/music/most-played/30/songs.json`);
+    const r = await netFetch(`https://rss.applemarketingtools.com/api/v2/${settings.country || 'us'}/music/most-played/30/songs.json`);
     const d = await r.json();
     const ids = d.feed.results.map(x => x.id);
     return await lookupTracks(ids);

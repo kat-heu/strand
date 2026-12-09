@@ -1,0 +1,33 @@
+# Strand relay (strand-api.netlify.app), for networks that block some services.
+# Music catalogue, previews, cover art and lyrics that Strand uses (a fixed list, not an open proxy):
+/x/itunes/*  https://itunes.apple.com/:splat  200!
+/x/applerss/*  https://rss.applemarketingtools.com/:splat  200!
+/x/deezer/*  https://api.deezer.com/:splat  200!
+/x/lrclib/*  https://lrclib.net/:splat  200!
+/x/itpreview/*  https://audio-ssl.itunes.apple.com/:splat  200!
+/x/dzpreview/*  https://cdnt-preview.dzcdn.net/:splat  200!
+/x/dzimages/*  https://e-cdns-images.dzcdn.net/:splat  200!
+/x/dzimages2/*  https://cdn-images.dzcdn.net/:splat  200!
+/x/mz1/*  https://is1-ssl.mzstatic.com/:splat  200!
+/x/mz2/*  https://is2-ssl.mzstatic.com/:splat  200!
+/x/mz3/*  https://is3-ssl.mzstatic.com/:splat  200!
+/x/mz4/*  https://is4-ssl.mzstatic.com/:splat  200!
+/x/mz5/*  https://is5-ssl.mzstatic.com/:splat  200!
+/x/dzp0/*  https://cdns-preview-0.dzcdn.net/:splat  200!
+/x/dzp1/*  https://cdns-preview-1.dzcdn.net/:splat  200!
+/x/dzp2/*  https://cdns-preview-2.dzcdn.net/:splat  200!
+/x/dzp3/*  https://cdns-preview-3.dzcdn.net/:splat  200!
+/x/dzp4/*  https://cdns-preview-4.dzcdn.net/:splat  200!
+/x/dzp5/*  https://cdns-preview-5.dzcdn.net/:splat  200!
+/x/dzp6/*  https://cdns-preview-6.dzcdn.net/:splat  200!
+/x/dzp7/*  https://cdns-preview-7.dzcdn.net/:splat  200!
+/x/dzp8/*  https://cdns-preview-8.dzcdn.net/:splat  200!
+/x/dzp9/*  https://cdns-preview-9.dzcdn.net/:splat  200!
+/x/dzpa/*  https://cdns-preview-a.dzcdn.net/:splat  200!
+/x/dzpb/*  https://cdns-preview-b.dzcdn.net/:splat  200!
+/x/dzpc/*  https://cdns-preview-c.dzcdn.net/:splat  200!
+/x/dzpd/*  https://cdns-preview-d.dzcdn.net/:splat  200!
+/x/dzpe/*  https://cdns-preview-e.dzcdn.net/:splat  200!
+/x/dzpf/*  https://cdns-preview-f.dzcdn.net/:splat  200!
+# Strand's database (supabase.co)
+/*  https://kfyrmrnkpjmkhhrrvevl.supabase.co/:splat  200!

@@ -4,13 +4,14 @@
 import { match } from '../catalog.js';
 import { audio, claim, owns, release, playUrl } from '../audio.js';
 import * as E from '../engine.js';
-import { jsonp, matchScore } from '../util.js';
+import { matchScore } from '../util.js';
+import { netJsonp, best, canRelay, viaRelay, markBlocked } from '../net.js';
 
 // Second source of 30-second previews (Deezer's public API), used when Apple's
 // catalogue can't be reached — e.g. Apple rate-limits busy mobile networks.
 async function deezerPreview(t) {
   const q = `artist:"${t.artist}" track:"${t.title}"`;
-  const d = await jsonp('https://api.deezer.com/search?' + new URLSearchParams({ q, limit: 8, output: 'jsonp' }));
+  const d = await netJsonp('https://api.deezer.com/search?' + new URLSearchParams({ q, limit: 8, output: 'jsonp' }));
   let best = null, score = 0;
   for (const r of d?.data || []) {
     if (!r.preview) continue;
@@ -71,6 +72,8 @@ export function createPreview(ctx) {
         }
       }
       if (!owns(self)) throw Object.assign(new Error('cancelled'), { final: true });
+      const original = url;
+      url = best(url);
       if (!phone()) {
         try {
           usingShared = false;
@@ -82,7 +85,13 @@ export function createPreview(ctx) {
         } catch { corsAudio.pause(); }           // host refused CORS: play without the visualizer
       }
       usingShared = true;
-      await playUrl(self, url);
+      try { await playUrl(self, url); }
+      catch (e) {
+        // The preview host may be blocked on this network: try the relay once.
+        if (!owns(self) || url !== original || !canRelay(original) || e?.name === 'NotAllowedError') throw e;
+        await playUrl(self, viaRelay(original));
+        markBlocked(original);
+      }
       return { score };
     },
     play: () => (usingShared ? owns(self) && audio.play() : corsAudio.play()),

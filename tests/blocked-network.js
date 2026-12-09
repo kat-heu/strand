@@ -30,6 +30,7 @@ async function run(blocked) {
   const direct = [], relay = [];
   await ctx.route(DIRECT + '/**', blocked ? r => { direct.push('x'); return r.abort('namenotresolved'); } : supabase(direct));
   await ctx.route(RELAY + '/**', supabase(relay));
+  await ctx.route(RELAY + '/x/**', r => r.fulfill({ status: 404, body: '' }));   // music-service part of the relay: not this test (routes added later win)
   await ctx.route(u => u.pathname === '/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `export default { supabaseUrl: '${DIRECT}', supabaseKey: 'pk', supabaseRelay: '${RELAY}', spotifyClientId: '', googleClientId: '', youtubeKey: '', appleDevToken: '' };` }));
   await ctx.route(/itunes\.apple|rss\.apple|lrclib|audius|jamendo|deezer|fonts\.g/, r => r.abort());
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));

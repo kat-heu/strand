@@ -1,6 +1,8 @@
 // Time-synced lyrics from LRCLIB (free, open, no key). Supports standard LRC
 // line timing and "enhanced" LRC word timing (<mm:ss.xx> tags) when present;
 // otherwise word progress within a line is interpolated.
+import { netFetch } from './net.js';
+
 const cache = new Map();
 const API = 'https://lrclib.net/api';
 
@@ -37,12 +39,12 @@ export async function fetchLyrics(t) {
     try {
       const q = new URLSearchParams({ artist_name: artist, track_name: title });
       if (t.durationMs) q.set('duration', Math.round(t.durationMs / 1000));
-      const r = await fetch(`${API}/get?${q}`);
+      const r = await netFetch(`${API}/get?${q}`);
       if (r.ok) d = await r.json();
     } catch {}
     if (!d || (!d.syncedLyrics && !d.plainLyrics && !d.instrumental)) {
       try {
-        const r = await fetch(`${API}/search?` + new URLSearchParams({ track_name: title, artist_name: artist }));
+        const r = await netFetch(`${API}/search?` + new URLSearchParams({ track_name: title, artist_name: artist }));
         const arr = r.ok ? await r.json() : [];
         const near = x => !t.durationMs || Math.abs(x.duration * 1000 - t.durationMs) < 8000;
         d = arr.find(x => x.syncedLyrics && near(x)) || arr.find(x => x.syncedLyrics) || arr[0] || d;

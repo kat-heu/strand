@@ -8,8 +8,9 @@
 //  - Your music server: its own "similar songs" when connected.
 //  - Smart shuffle: never the same artist twice in a row, with familiar and new mixed.
 import { library, load, save, ns } from './store.js';
-import { jsonp, norm } from './util.js';
+import { norm } from './util.js';
 import { log } from './log.js';
+import { netJsonp } from './net.js';
 import { subsonicLinked, serverSimilar, serverRandom } from './providers/subsonic.js';
 
 const KEY = ns('mixes');
@@ -74,7 +75,7 @@ function profile() {
 }
 
 // ---- Deezer (free public catalogue) for related artists ----------------------------------
-const dz = path => jsonp(`https://api.deezer.com${path}${path.includes('?') ? '&' : '?'}output=jsonp`, 8000);
+const dz = path => netJsonp(`https://api.deezer.com${path}${path.includes('?') ? '&' : '?'}output=jsonp`, 8000);
 async function dzArtistId(name) {
   const d = await dz(`/search/artist?q=${encodeURIComponent(name)}&limit=1`);
   const a = d?.data?.[0];

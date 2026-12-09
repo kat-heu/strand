@@ -24,6 +24,7 @@ import { ytSearch, ytToTrack } from './providers/youtube.js';
 import { googleActive, finishGoogleRedirect } from './providers/google.js';
 import { ACCOUNTS, ORDER, anyLinked, remoteCollection, clearRemoteCache, isSavedScPlaylist, removeSoundCloudPlaylist } from './accounts.js';
 import * as cloud from './cloud.js';
+import { viaRelay, blockedHosts } from './net.js';
 
 // Spotify only allows http://127.0.0.1 loopback redirects — normalise "localhost".
 if (location.hostname === 'localhost') {
@@ -1068,6 +1069,7 @@ async function connectionCheck(box, btn) {
     ['Apple catalogue', async () => { const r = await fetch('https://itunes.apple.com/search?term=khalid&entity=song&limit=1'); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'ok'; }],
     ['Apple catalogue (backup route)', async () => { await jsonp('https://itunes.apple.com/search?term=khalid&entity=song&limit=1'); return 'ok'; }],
     ['Deezer previews', async () => { const d = await jsonp('https://api.deezer.com/search?q=khalid&limit=1&output=jsonp'); if (d?.error) throw new Error(d.error.message || 'error'); return 'ok'; }],
+    ['Backup route (relay)', async () => { const d = await jsonp(viaRelay('https://itunes.apple.com/search?term=khalid&entity=song&limit=1')); if (!d?.results) throw new Error('no answer'); const b = blockedHosts(); return b.length ? 'ok — in use here for ' + b.join(', ') : 'ok (not needed on this network)'; }],
     ['Lyrics (LRCLIB)', async () => { const r = await fetch('https://lrclib.net/api/search?q=khalid'); if (!r.ok) throw new Error('HTTP ' + r.status); return 'ok'; }],
     ['Spotify', async () => { if (!spotifyConnected()) throw new Error('not connected on this device'); const me = await spApi('/me'); return 'connected as ' + (me.display_name || me.id); }],
     ['Spotify app (for full songs)', async () => { if (!spotifyConnected()) throw new Error('connect Spotify first'); const d = (await spApi('/me/player/devices'))?.devices || []; return d.length ? d.map(x => x.name).join(', ') : 'no Spotify app open right now (Strand opens it when you press play)'; }],

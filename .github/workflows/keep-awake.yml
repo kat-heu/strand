@@ -1,0 +1,25 @@
+# Free Supabase projects are paused after about a week with no use, and then nobody
+# can sign in ("Can't reach Strand's servers"). This makes a tiny read every 2 days
+# so Strand's database never counts as unused. Free (GitHub Actions), nothing to set up.
+name: Keep Strand's database awake
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read one row from Strand's database
+        run: |
+          URL=$(sed -n "s/.*supabaseUrl: '\([^']*\)'.*/\1/p" public/config.js)
+          KEY=$(sed -n "s/.*supabaseKey: '\([^']*\)'.*/\1/p" public/config.js)
+          code=$(curl -sS -m 60 -o out.txt -w '%{http_code}' "$URL/rest/v1/song_matches?select=key&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" || echo 000)
+          echo "HTTP $code"; head -c 300 out.txt; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Strand's database didn't answer (HTTP $code). If it says paused, open supabase.com/dashboard and press Restore on the Strand project."
+            exit 1
+          fi

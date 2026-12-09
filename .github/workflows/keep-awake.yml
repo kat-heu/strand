@@ -33,3 +33,19 @@ jobs:
           signin=$(curl -sS -m 60 -o out2.txt -w '%{http_code}' -X POST "$RELAY/auth/v1/token?grant_type=password" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"email":"relay-check@example.com","password":"not-a-real-password"}' || echo 000)
           echo "relay sign-in check HTTP $signin (400 = reached Supabase sign-in, as expected)"; head -c 200 out2.txt; echo
           if [ "$code" != "200" ] || [ "$signin" != "400" ]; then echo "::error::The relay at $RELAY isn't passing requests through to Strand's database."; exit 1; fi
+      - name: Check the relay's music routes (Apple catalogue, Deezer, lyrics)
+        run: |
+          RELAY=$(sed -n "s/.*supabaseRelay: '\([^']*\)'.*/\1/p" public/config.js)
+          [ -z "$RELAY" ] && exit 0
+          ok=1
+          for u in "/x/itunes/search?term=khalid&entity=song&limit=1&callback=cb" "/x/deezer/search?q=khalid&limit=1&output=jsonp&callback=cb" "/x/lrclib/api/search?q=khalid"; do
+            code=$(curl -sS -m 30 -o out.txt -w '%{http_code}' "$RELAY$u" || echo 000)
+            echo "$u -> HTTP $code: $(head -c 80 out.txt)"
+            if [ "$code" != "200" ] || grep -q '"code":\|requested path is invalid' out.txt; then ok=0; fi
+          done
+          art=$(curl -sS -m 30 "https://itunes.apple.com/search?term=khalid&entity=song&limit=1" | grep -o '"artworkUrl100":"[^"]*"' | cut -d'"' -f4)
+          p=${art#https://}; host=${p%%/*}; n=${host:2:1}
+          code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$RELAY/x/mz$n/${p#*/}" || echo 000); echo "cover art ($host) -> HTTP $code"; [ "$code" = 200 ] || ok=0
+          prev=$(curl -sS -m 30 "https://itunes.apple.com/search?term=khalid&entity=song&limit=1" | grep -o '"previewUrl":"[^"]*"' | cut -d'"' -f4)
+          code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$RELAY/x/itpreview${prev#https://audio-ssl.itunes.apple.com}" || echo 000); echo "preview -> HTTP $code"; [ "$code" = 200 ] || ok=0
+          if [ $ok = 1 ]; then echo "Music routes: all working"; else echo "::warning::The relay's music routes aren't live yet (publish relay/ to strand-api on Netlify). Sign-in is unaffected."; fi

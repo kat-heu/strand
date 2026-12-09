@@ -11,8 +11,22 @@
 import CONFIG from '../config.js';
 import { load, save, emit, on, library, settings, ns, USER_ID } from './store.js';
 
-const BASE = (CONFIG.supabaseUrl || '').replace(/\/+$/, '');
+const DIRECT = (CONFIG.supabaseUrl || '').replace(/\/+$/, '');
 const KEY = CONFIG.supabaseKey || '';
+// Some networks block *.supabase.co (UAE mobile networks have done this). Strand then
+// talks to the same database through a relay on another address (CONFIG.supabaseRelay),
+// and remembers which one works on this device.
+const RELAY = (CONFIG.supabaseRelay || '').replace(/\/+$/, '');
+const ROUTE_KEY = 'strand:route';
+let BASE = RELAY && load(ROUTE_KEY, null) === 'relay' ? RELAY : DIRECT;
+const other = b => (b === DIRECT ? RELAY : DIRECT);
+function useBase(b) { if (b === BASE) return; BASE = b; save(ROUTE_KEY, b === RELAY ? 'relay' : 'direct'); console.info('[strand] database route:', b === RELAY ? 'relay' : 'direct'); }
+// Quick check at start-up so every part of the app (sign-in, sync, shared matches,
+// your cloud music) uses an address that works here.
+const reachable = b => fetch(b + '/auth/v1/health', { headers: { apikey: KEY }, signal: AbortSignal.timeout?.(7000) }).then(() => true, () => false);
+export const routeReady = (DIRECT && KEY && RELAY)
+  ? reachable(BASE).then(async ok => { if (!ok && await reachable(other(BASE))) useBase(other(BASE)); })
+  : Promise.resolve();
 const SESSION_KEY = 'strand:session';
 const PREF_KEYS = ['preferred', 'phoneSpotify2', 'country', 'lyricsOffset', 'volume', 'scProfile', 'scPlaylists'];
 
@@ -32,15 +46,19 @@ function friendly(d, status) {
   return m;
 }
 async function api(path, { method = 'GET', body, token, headers = {} } = {}) {
+  await routeReady;
+  const send = b => fetch(b + path, {
+    method,
+    headers: { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token || KEY), ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   let r;
-  try {
-    r = await fetch(BASE + path, {
-      method,
-      headers: { apikey: KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token || KEY), ...headers },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new Error('Can’t reach Strand’s servers. Check your internet connection.');
+  try { r = await send(BASE); }
+  catch {
+    // Couldn't connect at all: try the other route once (blocked network ⇄ relay down).
+    const alt = RELAY ? other(BASE) : '';
+    try { if (!alt) throw 0; r = await send(alt); useBase(alt); }
+    catch { throw new Error('Can’t reach Strand’s servers. Check your internet connection.'); }
   }
   const text = await r.text();
   let d = null;
@@ -293,4 +311,4 @@ export { USER_ID };
 // For other Supabase services (music storage): base URL, public key and a fresh token.
 export const supabaseBase = () => BASE;
 export const supabaseKey = () => KEY;
-export const accessToken = () => token();
+export const accessToken = async () => { await routeReady; return token(); };   // after this, supabaseBase() is the working route

@@ -23,3 +23,13 @@ jobs:
             echo "::error::Strand's database didn't answer (HTTP $code). If it says paused, open supabase.com/dashboard and press Restore on the Strand project."
             exit 1
           fi
+      - name: Check the relay (used on networks that block supabase.co)
+        run: |
+          RELAY=$(sed -n "s/.*supabaseRelay: '\([^']*\)'.*/\1/p" public/config.js)
+          KEY=$(sed -n "s/.*supabaseKey: '\([^']*\)'.*/\1/p" public/config.js)
+          [ -z "$RELAY" ] && exit 0
+          code=$(curl -sS -m 60 -o out.txt -w '%{http_code}' "$RELAY/rest/v1/song_matches?select=key&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" || echo 000)
+          echo "relay HTTP $code"; head -c 300 out.txt; echo
+          signin=$(curl -sS -m 60 -o out2.txt -w '%{http_code}' -X POST "$RELAY/auth/v1/token?grant_type=password" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{"email":"relay-check@example.com","password":"not-a-real-password"}' || echo 000)
+          echo "relay sign-in check HTTP $signin (400 = reached Supabase sign-in, as expected)"; head -c 200 out2.txt; echo
+          if [ "$code" != "200" ] || [ "$signin" != "400" ]; then echo "::error::The relay at $RELAY isn't passing requests through to Strand's database."; exit 1; fi

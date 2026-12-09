@@ -22,6 +22,8 @@ export default {
   // Leave empty to run Strand without accounts.
   supabaseUrl: 'https://kfyrmrnkpjmkhhrrvevl.supabase.co',
   supabaseKey: 'sb_publishable_dzAHwTQ4Mzutgv4yuLF2JQ_svTcrtE2',
+  // Same database through a relay on netlify.app, used automatically when a network blocks supabase.co.
+  supabaseRelay: 'https://strand-api.netlify.app',
 
   // Apple MusicKit developer token (JWT) — generate with tools/apple-token.js
   appleDevToken: '',

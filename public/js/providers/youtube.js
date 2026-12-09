@@ -13,7 +13,8 @@ const matchKey = t => (norm(t.artist).split(' ').slice(0, 4).join(' ') + '|' + n
 async function sharedGet(t) {
   if (!cloudEnabled() || !currentUser()) return null;
   try {
-    const r = await fetch(`${supabaseBase()}/rest/v1/song_matches?select=video_id,score&key=eq.${encodeURIComponent(matchKey(t))}`, { headers: { apikey: supabaseKey(), Authorization: 'Bearer ' + await accessToken() } });
+    const tok = await accessToken();
+    const r = await fetch(`${supabaseBase()}/rest/v1/song_matches?select=video_id,score&key=eq.${encodeURIComponent(matchKey(t))}`, { headers: { apikey: supabaseKey(), Authorization: 'Bearer ' + tok } });
     if (!r.ok) return null;
     const [row] = await r.json();
     return row ? { id: row.video_id, score: row.score } : null;
@@ -22,7 +23,8 @@ async function sharedGet(t) {
 async function sharedPut(t, m) {
   if (!cloudEnabled() || !currentUser()) return;
   try {
-    await fetch(`${supabaseBase()}/rest/v1/song_matches?on_conflict=key`, { method: 'POST', headers: { apikey: supabaseKey(), Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ key: matchKey(t), video_id: m.id, score: m.score }) });
+    const tok = await accessToken();
+    await fetch(`${supabaseBase()}/rest/v1/song_matches?on_conflict=key`, { method: 'POST', headers: { apikey: supabaseKey(), Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }, body: JSON.stringify({ key: matchKey(t), video_id: m.id, score: m.score }) });
   } catch {}
 }
 

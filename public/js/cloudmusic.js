@@ -10,9 +10,10 @@ const BUCKET = 'music';
 export const cloudMusicOn = () => cloudEnabled() && !!currentUser();
 
 async function call(path, { method = 'GET', body, headers = {}, raw = false } = {}) {
+  const tok = await accessToken();
   const r = await fetch(supabaseBase() + '/storage/v1' + path, {
     method, body,
-    headers: { apikey: supabaseKey(), Authorization: 'Bearer ' + await accessToken(), ...headers },
+    headers: { apikey: supabaseKey(), Authorization: 'Bearer ' + tok, ...headers },
   });
   if (!r.ok) {
     let m = ''; try { const d = await r.json(); m = d.message || d.error || ''; } catch {}

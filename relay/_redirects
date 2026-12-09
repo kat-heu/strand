@@ -1,4 +1,4 @@
-# Strand relay (strand-api.netlify.app), for networks that block some services.
+# Strand relay (strand-relay.netlify.app), for networks that block some services.
 # Music catalogue, previews, cover art and lyrics that Strand uses (a fixed list, not an open proxy):
 /x/itunes/*  https://itunes.apple.com/:splat  200!
 /x/applerss/*  https://rss.applemarketingtools.com/:splat  200!

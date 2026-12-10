@@ -1,0 +1,31 @@
+// A device that saved an old Google/Spotify client ID uses the current one from config.js;
+// a key typed by hand in Developer keys still wins.
+const { chromium } = require('playwright');
+const path = require('path');
+const results = []; const check = (n, ok, info = '') => results.push([ok ? 'PASS' : 'FAIL', n, info]);
+(async () => {
+  const { start } = require(path.join(__dirname, '..', 'server.js')); await start(5179);
+  const b = await chromium.launch(); const ctx = await b.newContext();
+  await ctx.route(u => u.pathname === '/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "export default { supabaseUrl: '', supabaseKey: '', googleClientId: 'NEW-ID.apps.googleusercontent.com', spotifyClientId: 'new-spotify', youtubeKey: '' };" }));
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  const p = await ctx.newPage();
+  await p.goto('http://127.0.0.1:5179/');
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem('strand:settings', JSON.stringify({ googleClientId: 'OLD-ID.apps.googleusercontent.com', spotifyClientId: 'old-spotify', volume: 0.5 })); });
+  await p.reload(); await p.waitForTimeout(1200);
+  const s1 = await p.evaluate(async () => { const m = await import('/js/store.js'); return { g: m.settings.googleClientId, s: m.settings.spotifyClientId, v: m.settings.volume }; });
+  check('Old saved Google client ID is replaced by the current one', s1.g === 'NEW-ID.apps.googleusercontent.com', JSON.stringify(s1));
+  check('…same for Spotify; other settings are kept', s1.s === 'new-spotify' && s1.v === 0.5, JSON.stringify(s1));
+  await p.evaluate(async () => { const m = await import('/js/store.js'); m.setOwnKey('googleClientId', 'MINE.apps.googleusercontent.com'); });
+  await p.reload(); await p.waitForTimeout(1200);
+  const s2 = await p.evaluate(async () => (await import('/js/store.js')).settings.googleClientId);
+  check('A client ID typed in Developer keys is kept', s2 === 'MINE.apps.googleusercontent.com', s2);
+  await p.evaluate(async () => { const m = await import('/js/store.js'); m.setOwnKey('googleClientId', ''); });
+  await p.reload(); await p.waitForTimeout(1200);
+  const s3 = await p.evaluate(async () => (await import('/js/store.js')).settings.googleClientId);
+  check('Clearing it goes back to the current one', s3 === 'NEW-ID.apps.googleusercontent.com', s3);
+  await b.close();
+  const failed = results.filter(r => r[0] === 'FAIL').length;
+  for (const r of results) console.log(r[0], '-', r[1], r[0] === 'FAIL' ? '→ ' + r[2] : '');
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error('CRASH [config-keys]', e.message); process.exit(1); });

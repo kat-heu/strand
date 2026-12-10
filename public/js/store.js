@@ -33,13 +33,25 @@ const defaults = {
 };
 
 export const settings = { ...defaults, ...load(SKEY, {}) };
-// Keys baked into config.js apply unless this device set its own.
+// Keys baked into config.js (Google / Spotify client IDs, API keys) always apply, unless
+// someone typed their own into Settings → Developer keys on this device (`ownKeys`).
+// Earlier versions saved a copy of the config value with the other settings, so a
+// device kept an old ID after config.js changed (Google: "OAuth client was not found").
+const own = new Set(settings.ownKeys || []);
+for (const [k, v] of Object.entries(CONFIG)) if (v && k in defaults && !own.has(k)) settings[k] = v;
 for (const [k, v] of Object.entries(CONFIG)) if (v && !settings[k]) settings[k] = v;
 export const fromConfig = k => !!CONFIG[k] && settings[k] === CONFIG[k];
 export function setSetting(k, v) {
   settings[k] = v;
   save(SKEY, settings);
   emit('settings', k);
+}
+// A key typed by hand in Developer keys: keep it over config.js (empty = back to config.js).
+export function setOwnKey(k, v) {
+  const keys = new Set(settings.ownKeys || []);
+  if (v && v !== CONFIG[k]) keys.add(k); else keys.delete(k);
+  settings.ownKeys = [...keys];
+  setSetting(k, v || CONFIG[k] || '');
 }
 
 export const library = { playlists: [], liked: [], recent: [], ...load(LKEY, {}) };

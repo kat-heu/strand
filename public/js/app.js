@@ -9,7 +9,7 @@ import { buildMixes, savedMix, smartShuffle } from './mixes.js';
 import { freeSearch, audiusTrending, jamendoOn, jamendoPopular } from './providers/freemusic.js';
 import { askText, askConfirm, showText } from './ui.js';
 import { I, SERVICES } from './icons.js';
-import { settings, setSetting, fromConfig, library, saveLibrary, isLiked, toggleLike, on, emit, clearCaches } from './store.js';
+import { settings, setSetting, fromConfig, setOwnKey, library, saveLibrary, isLiked, toggleLike, on, emit, clearCaches } from './store.js';
 import * as catalog from './catalog.js';
 import * as P from './player.js';
 import { fetchLyrics, activeIndex } from './lyrics.js';
@@ -889,7 +889,7 @@ views.settings = v => {
   const field = (label, key, opts = {}) => {
     const inp = h(opts.multiline ? 'textarea' : 'input', { class: 'input', placeholder: opts.placeholder || '', type: opts.secret ? 'password' : 'text', rows: 3, spellcheck: false });
     inp.value = settings[key] || '';
-    inp.addEventListener('change', () => { setSetting(key, inp.value.trim()); toast('Saved'); opts.onChange?.(); });
+    inp.addEventListener('change', () => { setOwnKey(key, inp.value.trim()); inp.value = settings[key] || ''; toast('Saved'); opts.onChange?.(); });
     return h('div', { class: 'field' }, h('label', {}, label, fromConfig(key) ? h('span', { class: 'dim' }, ' — set in config.js') : null), inp);
   };
   const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener', style: { textDecoration: 'underline' } }, text);

@@ -122,6 +122,7 @@ export function sourceOrder(t) {
   if (isLocalHere(t)) list.unshift('local');                 // your own file on this device always wins
   // (Strand never hands songs to the Spotify app any more: everything plays inside Strand.)
   list = [...new Set(list)];
+  if (settings.adFree) list = list.filter(n => n !== 'youtube');   // ad-free mode: YouTube's player shows ads
   return list.filter(n => providers[n].available() && providers[n].canPlay(t));
 }
 

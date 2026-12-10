@@ -28,7 +28,7 @@ export const routeReady = (DIRECT && KEY && RELAY)
   ? reachable(BASE).then(async ok => { if (!ok && await reachable(other(BASE))) useBase(other(BASE)); })
   : Promise.resolve();
 const SESSION_KEY = 'strand:session';
-const PREF_KEYS = ['preferred', 'phoneSpotify2', 'country', 'lyricsOffset', 'volume', 'scProfile', 'scPlaylists'];
+const PREF_KEYS = ['preferred', 'adFree', 'phoneSpotify2', 'country', 'lyricsOffset', 'volume', 'scProfile', 'scPlaylists'];
 
 export const cloudEnabled = () => !!(BASE && KEY);
 let session = load(SESSION_KEY, null);

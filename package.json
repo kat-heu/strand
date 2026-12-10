@@ -1,14 +1,14 @@
 {
   "name": "strand",
   "productName": "Strand",
-  "version": "0.1.42",
+  "version": "0.1.43",
   "description": "One player for Spotify, Apple Music, YouTube Music and SoundCloud — synced lyrics, visualizer, playlist import.",
   "main": "electron/main.js",
   "scripts": {
     "start": "node server.js",
     "desktop": "electron .",
     "dist": "electron-builder",
-    "test": "node tests/e2e.js && node tests/accounts.js && node tests/desktop-signin.js && node tests/mobile.js && node tests/preview-fallback.js && node tests/local-music.js && node tests/itunes.js && node tests/cloud-music.js && node tests/youtube-first.js && node tests/server-mixes.js && node tests/free-music.js && node tests/a11y.js && node tests/blocked-network.js && node tests/blocked-catalogue.js && node tests/config-keys.js && node tests/ad-free.js"
+    "test": "node tests/e2e.js && node tests/accounts.js && node tests/desktop-signin.js && node tests/mobile.js && node tests/preview-fallback.js && node tests/local-music.js && node tests/itunes.js && node tests/cloud-music.js && node tests/youtube-first.js && node tests/server-mixes.js && node tests/free-music.js && node tests/a11y.js && node tests/blocked-network.js && node tests/blocked-catalogue.js && node tests/config-keys.js && node tests/ad-free.js && node tests/youtube-extras.js"
   },
   "devDependencies": {
     "electron": "github:castlabs/electron-releases#v44.5.1+wvcus",

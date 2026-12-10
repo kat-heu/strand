@@ -25,7 +25,8 @@ const defaults = {
   scProfile: '',          // linked SoundCloud profile URL
   scPlaylists: [],        // SoundCloud playlists added by link: [{ url, name, art, count }]
   preferred: 'auto',
-  adFree: false,          // never use YouTube (its player shows ads): own music, free music, Spotify, previews      // auto | spotify | apple | youtube | preview
+  adFree: false,
+  sponsorBlock: true,     // skip creator-sponsored parts of YouTube videos (SponsorBlock); not YouTube's own ads          // never use YouTube (its player shows ads): own music, free music, Spotify, previews      // auto | spotify | apple | youtube | preview
   phoneSpotify2: 'strand', // on phones, Spotify songs play: 'strand' (inside Strand via YouTube) | 'app' (Spotify app remote)
   volume: 0.8,
   lyricsOffset: 0,        // ms, applied to lyric timing

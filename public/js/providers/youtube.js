@@ -1,7 +1,9 @@
 // YouTube / YouTube Music via the official IFrame Player API.
 // The player must stay visible (YouTube API terms); it lives in the Now Playing panel.
 // Ads are shown by YouTube as usual — we don't (and can't legitimately) strip them.
-import { settings, cacheGet, cacheSet } from '../store.js';
+import { settings, cacheGet, cacheSet, emit } from '../store.js';
+import { segmentsFor, segmentAt, LABELS } from './sponsorblock.js';
+import { log } from '../log.js';
 import { decodeEntities, coverage } from '../util.js';
 import { ytFetch, googleActive } from './google.js';
 import { cloudEnabled, currentUser, supabaseBase, supabaseKey, accessToken } from '../cloud.js';
@@ -85,6 +87,31 @@ export function createYouTube(ctx) {
   let player = null, playerReady = null, loadToken = 0;
   const host = () => document.getElementById('media-yt');
 
+  // SponsorBlock: skip creator-sponsored parts of the current video (not YouTube's ads).
+  let sb = { id: null, segs: [], skipped: new Set() }, sbTimer = null;
+  function sponsorStart(id) {
+    clearInterval(sbTimer); sbTimer = null;
+    sb = { id, segs: [], skipped: new Set() };
+    if (!settings.sponsorBlock) return;
+    segmentsFor(id).then(segs => {
+      if (sb.id !== id || !segs.length) return;
+      sb.segs = segs;
+      log('SponsorBlock', segs.map(s => `${s.category} ${s.start.toFixed(0)}–${s.end.toFixed(0)}s`));
+      sbTimer = setInterval(sponsorCheck, 250);
+    });
+  }
+  function sponsorCheck() {
+    if (!settings.sponsorBlock || !player?.getPlayerState || player.getPlayerState() !== 1) return;
+    const pos = player.getCurrentTime?.() || 0, dur = player.getDuration?.() || 0;
+    const s = segmentAt(sb.segs, pos, sb.skipped);
+    if (!s) return;
+    sb.skipped.add(s.uuid);
+    emit('toast', 'Skipped ' + (LABELS[s.category] || 'segment') + ' (SponsorBlock)');
+    log('SponsorBlock skipped', { category: s.category, from: Math.round(pos), to: Math.round(s.end) });
+    if (dur && s.end >= dur - 1) { clearInterval(sbTimer); sbTimer = null; ctx.onEnded(); }   // runs to the end: next song
+    else player.seekTo(s.end, true);
+  }
+
   async function ensure(videoId) {
     if (playerReady) return playerReady;
     const YT = await loadApi();
@@ -144,6 +171,7 @@ export function createYouTube(ctx) {
       if (my !== loadToken) return { score };
       if (!fresh) player.loadVideoById(id);
       else player.playVideo();
+      sponsorStart(id);
       return { score };
     },
     play: () => player?.playVideo(),
@@ -153,6 +181,6 @@ export function createYouTube(ctx) {
     position: () => (player?.getCurrentTime?.() || 0) * 1000,
     duration: () => (player?.getDuration?.() || 0) * 1000,
     isPlaying: () => player?.getPlayerState?.() === 1,
-    stop: () => { loadToken++; try { player?.stopVideo(); } catch {} },
+    stop: () => { loadToken++; clearInterval(sbTimer); sbTimer = null; sb = { id: null, segs: [], skipped: new Set() }; try { player?.stopVideo(); } catch {} },
   };
 }

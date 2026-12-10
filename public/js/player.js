@@ -94,6 +94,10 @@ export const state = {
 };
 
 const FULL = ['spotify', 'apple', 'youtube'];
+// Pauses the listener chose (button, headphones, lock-screen control). Anything else that
+// paused the music while Strand was in the background (YouTube stops when the phone
+// locks) is undone when Strand is opened again.
+let userPaused = false;
 
 export function sourceOrder(t) {
   const native = { spotify: 'spotify', apple: 'apple', youtube: 'youtube', soundcloud: 'soundcloud' }[t.origin];
@@ -130,6 +134,7 @@ let loadToken = 0;
 
 async function playTrack(t, force = null) {
   const my = ++loadToken;
+  userPaused = false;
   try { providers.spotifyRemote.cancel(); } catch {}         // an older attempt still waking the Spotify app must give up
   // 1–2. Stop the previous source and release its ownership before anything new starts.
   const prev = state.provider;
@@ -240,9 +245,10 @@ export function toggle() {
     if (state.queue.length) return playAt(Math.max(0, state.index));
     return;
   }
-  if (p.isPlaying()) p.pause(); else p.play();
+  if (p.isPlaying()) { userPaused = true; p.pause(); } else { userPaused = false; p.play(); }
   setTimeout(tick, 120);
 }
+
 export function seek(ms) { current()?.seek(ms); state.position = ms; emit('time'); }
 export function setVolume(v) { setSetting('volume', v); current()?.setVolume(v); }
 export function toggleShuffle() { state.shuffle = !state.shuffle; emit('state'); }
@@ -284,9 +290,9 @@ function updateMediaPosition() {
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
   const set = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
-  set('play', () => { const p = current(); if (p) p.play(); else toggle(); setTimeout(tick, 150); });
-  set('pause', () => { current()?.pause(); setTimeout(tick, 150); });
-  set('stop', () => { current()?.pause(); setTimeout(tick, 150); });
+  set('play', () => { userPaused = false; const p = current(); if (p) p.play(); else toggle(); setTimeout(tick, 150); });
+  set('pause', () => { userPaused = true; current()?.pause(); setTimeout(tick, 150); });
+  set('stop', () => { userPaused = true; current()?.pause(); setTimeout(tick, 150); });
   set('nexttrack', () => next()); set('previoustrack', prev);
   set('seekto', d => { seek(d.seekTime * 1000); lastPos = -1; updateMediaPosition(); });
   // iPhone shows ±10s buttons instead of previous/next if these exist, so phones skip them.
@@ -312,9 +318,17 @@ let hiddenAt = 0, before = null;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); before = snapshot(); log('LEFT STRAND (home / lock / other app)', before); }
   else {
+    try { tick(); } catch {}
     const now = snapshot();
     log('BACK IN STRAND after ' + Math.round((Date.now() - hiddenAt) / 1000) + 's', now);
     if (before?.background === 'true' && before.sourceState === 'playing' && now.sourceState !== 'playing') log('⚠ Strand’s own audio stopped while you were away', { before: before.strandAudio, now: now.strandAudio });
+    // Playing when you left, stopped by something other than you (e.g. YouTube when the
+    // phone locked), same song still loaded: carry on from where it stopped.
+    if (before?.sourceState === 'playing' && now.sourceState !== 'playing' && !userPaused && state.provider && state.provider === before.source && !state.loading && !(state.duration && state.position >= state.duration - 2000)) {
+      log('resuming after coming back', { source: state.provider });
+      try { current()?.play(); } catch {}
+      setTimeout(() => { tick(); if (state.playing) emit('toast', 'Carried on where it stopped'); }, 1200);
+    }
   }
 });
 window.addEventListener('pagehide', e => log('page hidden', { kept: e.persisted }));

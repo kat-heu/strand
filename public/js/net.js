@@ -13,6 +13,7 @@ const HOSTS = {
   'rss.applemarketingtools.com': 'applerss',
   'api.deezer.com': 'deezer',
   'lrclib.net': 'lrclib',
+  'sponsor.ajay.app': 'sponsorblock',
   'audio-ssl.itunes.apple.com': 'itpreview',
   'cdnt-preview.dzcdn.net': 'dzpreview',
   'e-cdns-images.dzcdn.net': 'dzimages',

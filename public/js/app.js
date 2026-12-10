@@ -395,6 +395,11 @@ async function runImport(url, status, btn) {
     });
     bar.style.setProperty('--w', '100%');
     if (!res.tracks.length) throw new Error('No playable tracks found in that link');
+    if (res.single && res.service === 'youtube' && settings.adFree) {
+      status.replaceChildren(h('div', { class: 'progress-card' }, h('div', {}, 'Ad-free mode is on, so Strand doesn’t play from YouTube. Turn it off in Settings → Playback to play YouTube links.'),
+        h('div', { class: 'inline' }, h('a', { class: 'btn small', href: '#/settings' }, 'Open Settings'))));
+      return;
+    }
     if (res.single) {
       P.playQueue(res.tracks, 0);
       status.replaceChildren(h('div', { class: 'progress-card' }, h('div', {}, 'Playing ', h('b', {}, res.tracks[0].title), ' — ', res.tracks[0].artist),
@@ -1006,6 +1011,9 @@ views.settings = v => {
     h('label', { class: 'field check-row', style: { display: 'flex', gap: '10px', alignItems: 'flex-start', cursor: 'pointer' } },
       h('input', { type: 'checkbox', id: 'ad-free', checked: !!settings.adFree, style: { marginTop: '3px' }, onChange: e => { setSetting('adFree', e.target.checked); toast(e.target.checked ? 'Ad-free mode on' : 'Ad-free mode off'); } }),
       h('span', {}, h('b', {}, 'Ad-free mode'), h('br'), h('span', { class: 'dim' }, 'Never play from YouTube (its player shows ads). Songs play from your own music, free music (Audius, Jamendo) and Spotify on the Windows app; anything else plays as a 30-second preview.'))),
+    h('label', { class: 'field check-row', style: { display: 'flex', gap: '10px', alignItems: 'flex-start', cursor: 'pointer' } },
+      h('input', { type: 'checkbox', id: 'sponsorblock', checked: !!settings.sponsorBlock, style: { marginTop: '3px' }, onChange: e => { setSetting('sponsorBlock', e.target.checked); toast(e.target.checked ? 'SponsorBlock on' : 'SponsorBlock off'); } }),
+      h('span', {}, h('b', {}, 'Skip sponsored parts (SponsorBlock)'), h('br'), h('span', { class: 'dim' }, 'In YouTube videos, jumps over creators’ sponsor reads, self-promotion, subscribe reminders and non-music parts, using SponsorBlock’s community list. It doesn’t remove YouTube’s own ads.'))),
     h('div', { class: 'field' }, h('label', {}, 'Store region (two-letter country code, e.g. us, gb, ae)'), country),
     field('Public web address for share links (leave blank to use this one)', 'shareBase', { placeholder: 'https://strand.example.com/' }),
     h('div', { class: 'inline' },

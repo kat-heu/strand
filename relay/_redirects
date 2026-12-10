@@ -29,5 +29,6 @@
 /x/dzpd/*  https://cdns-preview-d.dzcdn.net/:splat  200!
 /x/dzpe/*  https://cdns-preview-e.dzcdn.net/:splat  200!
 /x/dzpf/*  https://cdns-preview-f.dzcdn.net/:splat  200!
+/x/sponsorblock/*  https://sponsor.ajay.app/:splat  200!
 # Strand's database (supabase.co)
 /*  https://kfyrmrnkpjmkhhrrvevl.supabase.co/:splat  200!

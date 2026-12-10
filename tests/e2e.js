@@ -67,6 +67,7 @@ const MOCK_GIS = `window.google={accounts:{oauth2:{initTokenClient(c){ window.__
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => { navigator.requestMediaKeySystemAccess = () => Promise.resolve({}); }); // pretend this browser has Widevine, like Chrome
   await ctx.route(/api\.audius\.co|api\.jamendo\.com/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"data":[]}' })); // free catalogues: empty in this test
+  await ctx.route(/sponsor\.ajay\.app|strand-relay\.netlify\.app/, r => r.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '[]' })); // SponsorBlock: no segments in this test
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push('PAGEERR ' + e.message));

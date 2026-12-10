@@ -4,7 +4,7 @@
 import { spotifyConnected, spotifyCollection } from './providers/spotify.js';
 import { appleConfigured, appleCollection } from './providers/apple.js';
 import { settings } from './store.js';
-import { ytVideosToTracks } from './providers/youtube.js';
+import { ytVideosToTracks, ytToTrack } from './providers/youtube.js';
 import { ytFetch } from './providers/google.js';
 import { scResolve } from './providers/soundcloud.js';
 import { pool } from './util.js';
@@ -28,11 +28,15 @@ export function parseLink(input) {
     const kind = parts.find(p => ['album', 'playlist', 'song'].includes(p));
     if (kind) return { service: 'apple', kind, id: parts[parts.length - 1] };
   }
-  if (host === 'youtu.be') return { service: 'youtube', kind: 'video', id: parts[0] };
-  if (host === 'youtube.com' || host === 'music.youtube.com') {
-    const list = u.searchParams.get('list'), v = u.searchParams.get('v');
+  // YouTube: watch?v=, youtu.be/, /shorts/, /live/, /embed/, /v/, music.youtube.com,
+  // m.youtube.com and youtube-nocookie.com. Video IDs are 11 characters.
+  const vidId = x => (/^[\w-]{11}$/.test(x || '') ? x : null);
+  if (host === 'youtu.be' && vidId(parts[0])) return { service: 'youtube', kind: 'video', id: parts[0] };
+  if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+    const list = u.searchParams.get('list'), v = vidId(u.searchParams.get('v'));
     if (list && (!v || u.pathname.startsWith('/playlist'))) return { service: 'youtube', kind: 'playlist', id: list };
     if (v) return { service: 'youtube', kind: 'video', id: v };
+    if (['shorts', 'live', 'embed', 'v'].includes(parts[0]) && vidId(parts[1])) return { service: 'youtube', kind: 'video', id: parts[1] };
   }
   if (host === 'soundcloud.com' || host === 'on.soundcloud.com' || host === 'api.soundcloud.com') {
     return { service: 'soundcloud', kind: /\/sets\//.test(u.pathname) ? 'set' : 'track', url: s.split('?')[0] };
@@ -55,11 +59,28 @@ export async function youtubeCollection(kind, id, onProgress) {
   } else ids = [id];
   const tracks = [];
   for (let i = 0; i < ids.length; i += 50) {
-    const d = await ytFetch('videos', { part: 'snippet,contentDetails', id: ids.slice(i, i + 50).join(',') });
+    let d;
+    try { d = await ytFetch('videos', { part: 'snippet,contentDetails', id: ids.slice(i, i + 50).join(',') }); }
+    catch (e) {
+      // One video doesn't need YouTube's data service to play (no key, no Google sign-in,
+      // or the daily limit is used up): get its title from YouTube's public oEmbed instead.
+      if (kind === 'playlist') throw e;
+      tracks.push(await videoFallback(id));
+      break;
+    }
     tracks.push(...ytVideosToTracks(d.items));
   }
   if (kind !== 'playlist' && tracks[0]) name = tracks[0].title;
   return { name, tracks };
+}
+
+async function videoFallback(id) {
+  let title = 'YouTube video', channel = '';
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+    if (r.ok) { const o = await r.json(); title = o.title || title; channel = o.author_name || ''; }
+  } catch {}
+  return ytToTrack({ videoId: id, title, channel, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` });
 }
 
 export async function importLink(input, onProgress) {
